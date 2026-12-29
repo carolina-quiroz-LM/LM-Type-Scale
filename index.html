@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; form-action 'none'; base-uri 'none'">
+<title>LM Type Scale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+  :root{
+    --bg:#000; --card:#1a1a1a; --card2:#232323; --ink:#f5f5f7; --muted:#9a9aa3; --line:#2e2e33;
+    --pink:#f02ff0; --lilac:#d98ae8; --lav:#d5bbfb; --peri:#a6a0e4;
+    --blue:#74c3e8; --cyan:#62d2ee; --teal:#5cc5dc;
+    --violet:#ad1eec; --indigo:#6411f8; --deep:#4a0bf2;
+    --grad: linear-gradient(90deg,var(--pink) 0%,var(--lilac) 30%,var(--peri) 55%,var(--blue) 80%,var(--teal) 100%);
+    --grad-deep: linear-gradient(90deg,var(--pink),var(--violet) 45%,var(--indigo) 80%,var(--deep));
+    --warn:#f0a3d8;
+    --font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --r:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-stretch:100%;font-weight:300;font-size:15px;line-height:1.55}
+  .wrap{max-width:1240px;margin:0 auto;padding:48px 20px 56px}
+  h1,h2,.res b{font-family:var(--font);font-stretch:125%;font-variation-settings:"wdth" 125}
+  h1{margin:0;font-size:clamp(30px,5vw,48px);font-weight:400;letter-spacing:-.5px;line-height:1.15;
+     background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+  h2{margin:0 0 18px;font-size:18px;font-weight:500;line-height:1.3}
+  .sub{color:var(--ink);font-weight:500;margin:10px 0 28px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+  .logo{height:40px;width:auto;flex:none;margin-top:8px}
+
+  .grid{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:22px;align-items:start}
+  .col{display:grid;gap:22px;min-width:0}
+  .col.right{position:sticky;top:16px}
+  .panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;min-width:0}
+  .panel.ctl::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse at 15% 0%,rgba(240,47,240,.12),transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(98,210,238,.12),transparent 55%);pointer-events:none}
+  .panel>*{position:relative}
+  .row{display:flex;flex-wrap:wrap;gap:18px 20px;align-items:flex-end}
+  .row+.row,.block{margin-top:20px}
+  .lbl{display:block;font-size:13px;font-weight:500;color:var(--ink);margin-bottom:8px}
+  .hint{display:block;font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:8px}
+
+  .num{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card2);border-radius:999px;height:43px;overflow:hidden}
+  .num input{font:inherit;font-weight:500;font-size:18px;width:62px;text-align:center;background:transparent;border:0;color:var(--ink);-moz-appearance:textfield;appearance:textfield}
+  .num input::-webkit-outer-spin-button,.num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .num button{border:0;border-radius:0;background:transparent;width:38px;height:100%;padding:0;font-size:20px;font-weight:400;color:var(--lilac)}
+  .num button:hover{background:#2c2c31}
+  .num:focus-within{border-color:var(--lilac)}
+  .num input:focus{outline:none}
+
+  button{font:inherit;font-weight:500;font-size:15px;padding:10px 22px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;border-radius:999px;transition:.15s}
+  button:hover:not(:disabled){border-color:var(--lilac)}
+  button:focus-visible,input:focus-visible,select:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pills button{font-size:13px;padding:7px 14px}
+  .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);background:var(--card2);border-radius:22px;padding:3px}
+  .seg button{border:0;padding:7px 15px;font-size:14px;background:transparent}
+  .seg button[aria-pressed="true"]{background:#fff;color:#000}
+  select{font:inherit;font-weight:500;font-size:14px;height:43px;max-width:100%;padding:0 36px 0 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);appearance:none;-webkit-appearance:none;cursor:pointer;
+    background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23d98ae8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 14px center/12px}
+  input[type=range]{width:100%;accent-color:var(--violet);margin:0}
+
+  .methods{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .methods button{border-radius:14px;text-align:left;padding:13px 15px;line-height:1.35;display:flex;flex-direction:column;gap:2px}
+  .methods button.main,.methods button:last-child{grid-column:1/-1}
+  .methods strong{font-weight:600;font-size:14px}
+  .methods small{font-size:12.5px;font-weight:400;color:var(--muted)}
+  .methods span{font-size:19px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+  .methods .main span{font-size:26px}
+  .methods em{font-style:normal;font-size:12.5px;font-weight:500;opacity:.85;white-space:nowrap}
+  .methods button[aria-pressed="true"]{background:var(--grad-deep) border-box;border-color:transparent;color:#fff}
+  .methods button[aria-pressed="true"] small{color:rgba(255,255,255,.88)}
+
+  .chk{display:flex;gap:11px;align-items:flex-start;cursor:pointer;margin-top:14px;font-weight:500;font-size:14px;line-height:1.4}
+  .chk small{display:block;font-weight:300;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .chk input{accent-color:var(--violet);width:17px;height:17px;margin:1px 0 0;flex:none}
+  .chk.off{opacity:.55}
+  .indent{margin:10px 0 0 28px}
+
+  .frow{display:grid;grid-template-columns:minmax(0,1fr) 152px;gap:10px;margin-top:16px}
+  .frow select{width:100%;padding:0 26px 0 13px;font-size:13.5px;background-position:right 10px center}
+  .fcol input:disabled{color:var(--muted);background:transparent;border-style:dashed;-webkit-text-fill-color:var(--muted)}
+  .combo{position:relative}
+  .fcol input{font:inherit;font-weight:500;font-size:15px;width:100%;height:43px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+  .combo ul{position:absolute;z-index:20;left:0;right:0;top:49px;margin:0;padding:6px;list-style:none;max-height:270px;overflow:auto;background:#232327;border:1px solid #45454d;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+  .combo li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer}
+  .combo li small{font-weight:300;color:var(--muted);flex:none}
+  .combo li.act{background:#3a3a42}
+  .combo li.none{color:var(--muted);cursor:default}
+
+  .res{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  .res>div{padding:0 18px;border-left:1px solid var(--line);min-width:0}
+  .res>div:first-child{padding-left:0;border:0}
+  .res .k{font-size:13px;font-weight:500}
+  .res b{display:block;font-size:30px;line-height:1.25;font-weight:500;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+  .res small{display:block;font-size:12.5px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+  .gaps{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
+  .gaps b{font-weight:600;color:var(--cyan);white-space:nowrap}
+  .alert{margin:16px 0 0;padding:11px 15px;border-radius:12px;background:rgba(240,163,216,.1);color:var(--warn);font-size:13.5px;font-weight:400}
+
+  .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  .bar h2{margin:0}
+  .bar .chk{margin:0}
+  .bar .tools{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+  .stage{border-radius:12px;padding:32px;background:#fff;color:#141416;max-height:56vh;overflow:auto}
+  .stage.dark{background:#0a0a0c;color:#f5f5f7}
+  .stage [contenteditable]{margin:0;overflow-wrap:break-word;border-radius:3px;font-stretch:normal}
+  .gap{position:relative}
+  .rule{height:1px;background:currentColor;opacity:.35}
+  .show .gap{background:rgba(240,47,240,.17)}
+  .show .gap::after{content:attr(data-v);position:absolute;right:0;top:50%;transform:translateY(-50%);font:600 11px/1 var(--font);padding:3px 7px;border-radius:99px;background:#8b14c9;color:#fff;white-space:nowrap}
+
+  ol.steps{margin:0;padding:0;list-style:none}
+  ol.steps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  ol.steps li:first-child{border:0;padding-top:0}
+  ol.steps small{display:block;color:var(--muted);font-size:12.5px}
+  ol.steps b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.6 var(--mono);color:var(--lav);background:#111114;border:1px solid var(--line);border-radius:12px;padding:18px;max-height:420px;overflow:auto}
+  button.primary{background:var(--grad-deep);border-color:transparent;color:#fff;display:inline-flex;align-items:center;gap:10px}
+  button.primary .ico{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--indigo)}
+  button.primary .ico svg{width:12px;height:12px;display:block}
+  button.primary:hover{filter:brightness(1.12)}
+  button.primary.done{background:var(--cyan);color:#000}
+  .below{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px;align-items:start}
+
+  .note{color:var(--muted);font-size:13px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+  .contact{color:var(--muted);font-size:13px;margin:8px 0 0}
+  .contact a{color:var(--lilac);text-decoration:none;border-bottom:1px solid rgba(217,138,232,.4)}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  @media (max-width:960px){
+    .grid,.below{grid-template-columns:minmax(0,1fr)}
+    .col.right{position:static}
+    .stage{max-height:none}
+  }
+  @media (max-width:600px){
+    .top{flex-direction:column-reverse;gap:20px}.logo{height:32px;margin-top:0}
+    .wrap{padding:32px 16px 40px}
+    .panel{padding:18px}
+    .stage{padding:20px}
+    .res>div{padding:0 10px}
+    .res b{font-size:22px}
+    .frow{grid-template-columns:minmax(0,1fr) 124px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>LM Type Scale</h1>
+      <p class="sub">Calcula tamaños y separaciones de título, bajada y cuerpo</p>
+    </div>
+    <img class="logo" alt="Leytonmedia" width="640" height="108" src="data:image/webp;base64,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">
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel ctl">
+        <h2>Tamaños</h2>
+        <div class="row">
+          <div><label class="lbl" for="title">Título</label>
+            <div class="num"><button type="button" data-step="title,-1" aria-label="Achicar título">−</button><input type="number" id="title" value="48" min="8" max="400" step="any"><button type="button" data-step="title,1" aria-label="Agrandar título">+</button></div></div>
+          <div><label class="lbl" for="body">Cuerpo de texto</label>
+            <div class="num"><button type="button" data-step="body,-1" aria-label="Achicar cuerpo">−</button><input type="number" id="body" value="16" min="5" max="200" step="any"><button type="button" data-step="body,1" aria-label="Agrandar cuerpo">+</button></div></div>
+          <div><span class="lbl">Unidad</span><div class="seg" data-seg="unit" role="group" aria-label="Unidad"><button type="button" data-v="px">px</button><button type="button" data-v="pt">pt</button></div></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="bodyAuto" checked><span>Calcular el cuerpo automáticamente<small id="bodyHint"></small></span></label>
+        <div class="block"><span class="lbl">Método de cálculo</span><div class="methods" id="methods"></div></div>
+        <div class="block" id="ratioBox"><label class="lbl" for="ratio">Razón de la escala</label>
+          <select id="ratio"><option value="1.125">1,125 · Segunda mayor</option><option value="1.2">1,2 · Tercera menor</option><option value="1.25" selected>1,25 · Tercera mayor</option><option value="1.333">1,333 · Cuarta justa</option><option value="1.414">1,414 · Cuarta aumentada</option><option value="1.5">1,5 · Quinta justa</option></select>
+          <span class="hint">Baja desde el título y elige el paso más cercano a la proporción áurea.</span></div>
+        <div class="block" id="pctBox"><label class="lbl" for="pct">Porcentaje del título: <span id="pctOut"></span></label><input type="range" id="pct" step="0.5"><span class="hint" id="pctHint"></span></div>
+        <label class="chk"><input type="checkbox" id="caps"><span>Bajada en mayúsculas<small>Las mayúsculas ocupan más espacio: se reduce el tamaño.</small></span></label>
+        <div class="indent" id="capsBox"><div class="seg" data-seg="capsCut" role="group" aria-label="Reducción por mayúsculas"><button type="button" data-v="10">−10%</button><button type="button" data-v="12.5">−12,5%</button><button type="button" data-v="15">−15%</button></div></div>
+        <label class="chk" id="wLbl"><input type="checkbox" id="wcomp"><span>Compensar grosor (+5%)<small id="wHint"></small></span></label>
+      </section>
+
+      <section class="panel">
+        <h2>Tipografías</h2>
+        <div class="seg" data-seg="nf" role="group" aria-label="Cantidad de tipografías"><button type="button" data-v="1">1 fuente</button><button type="button" data-v="2">2 fuentes</button><button type="button" data-v="3">3 fuentes</button></div>
+        <div id="fonts"></div>
+        <div class="block" id="shareBox"><span class="lbl">La bajada usa la fuente del</span><div class="seg" data-seg="share" role="group" aria-label="Fuente de la bajada"><button type="button" data-v="body">Cuerpo</button><button type="button" data-v="title">Título</button></div></div>
+        <div class="block"><span class="lbl">Combinaciones sugeridas</span><div class="pills" id="pairs"></div></div>
+        <label class="chk"><input type="checkbox" id="optical" checked><span>Ajuste óptico entre fuentes<small>Mide la altura real de las letras de cada fuente y corrige la bajada hasta ±10% para que la proporción se vea como la calculada.</small></span></label>
+      </section>
+
+      <section class="panel">
+        <h2>Separaciones</h2>
+        <div class="seg" data-seg="space" role="group" aria-label="Método de separación"><button type="button" data-v="line">Altura de línea</button><button type="button" data-v="grid">Grilla de 8</button><button type="button" data-v="x">1,5X o 2X</button></div>
+        <span class="hint" id="spaceHint"></span>
+        <div class="row">
+          <div id="xBox"><label class="lbl" for="x">X (título a bajada)</label><div class="num"><button type="button" data-step="x,-1" aria-label="Achicar X">−</button><input type="number" id="x" value="12" min="1" max="300" step="any"><button type="button" data-step="x,1" aria-label="Agrandar X">+</button></div></div>
+          <div id="denLine"><span class="lbl">Aire</span><div class="seg" data-seg="air" role="group" aria-label="Aire"><button type="button" data-v="0.25">0,25x</button><button type="button" data-v="0.35">0,35x</button><button type="button" data-v="0.5">0,5x</button></div></div>
+          <div id="denGrid"><span class="lbl">Aire</span><div class="seg" data-seg="gridAir" role="group" aria-label="Aire"><button type="button" data-v="tight">1x y 2x</button><button type="button" data-v="loose">1,5x y 3x</button></div></div>
+          <div id="denX"><span class="lbl">Bajada a cuerpo</span><div class="seg" data-seg="mult" role="group" aria-label="Multiplicador"><button type="button" data-v="1.5">1,5X</button><button type="button" data-v="2">2X</button></div></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="multi"><span>El título tiene varias líneas<small>Asegura que la bajada no parezca una línea más del título.</small></span></label>
+        <div class="block"><label class="lbl" for="rule">Pleca o línea divisoria</label><select id="rule"><option value="">Sin pleca</option><option value="tb">Entre título y bajada</option><option value="bc">Entre bajada y cuerpo</option></select></div>
+      </section>
+    </div>
+
+    <div class="col right">
+      <section class="panel" aria-live="polite">
+        <div class="res" id="res"></div>
+        <div class="gaps" id="gaps"></div>
+        <p class="alert" id="alert" hidden></p>
+      </section>
+      <section class="panel">
+        <div class="bar"><h2>Vista previa</h2><div class="tools">
+          <label class="chk"><input type="checkbox" id="marks" checked><span>Mostrar medidas</span></label>
+          <div class="seg" data-seg="theme" role="group" aria-label="Fondo"><button type="button" data-v="light">Claro</button><button type="button" data-v="dark">Oscuro</button></div></div></div>
+        <div class="stage" id="stage">
+          <div id="pT" contenteditable="true" spellcheck="false" role="textbox" aria-label="Texto del título">El diseño empieza por la jerarquía</div>
+          <div id="gTB"></div>
+          <div id="pB" contenteditable="true" spellcheck="false" role="textbox" aria-label="Texto de la bajada">Una buena bajada conecta el título con la lectura</div>
+          <div id="gBC"></div>
+          <div id="pC1" contenteditable="true" spellcheck="false" role="textbox" aria-label="Primer párrafo">Cuando cada nivel de texto tiene su tamaño y su espacio, la mirada sabe por dónde partir. El título llama la atención, la bajada entrega el contexto y el cuerpo desarrolla la idea.</div>
+          <div id="gP"></div>
+          <div id="pC2" contenteditable="true" spellcheck="false" role="textbox" aria-label="Segundo párrafo">La cercanía también comunica: el título y la bajada van juntos porque forman una sola unidad.</div>
+        </div>
+        <span class="hint">Haz clic en cualquier texto para probar con el tuyo.</span>
+      </section>
+    </div>
+  </div>
+
+  <div class="below">
+    <section class="panel"><h2>Cómo se calculó</h2><ol class="steps" id="steps"></ol></section>
+    <section class="panel">
+      <div class="bar"><div class="seg" data-seg="out" role="group" aria-label="Formato de salida"><button type="button" data-v="css">CSS</button><button type="button" data-v="txt">Resumen</button></div>
+        <button type="button" class="primary" id="copy"><span id="copyTxt">Copiar</span><span class="ico" aria-hidden="true"><svg viewBox="0 0 12 12"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 1.5h-6a1 1 0 0 0-1 1v6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span></button></div>
+      <pre id="code" tabindex="0"></pre><span class="sr" id="status" role="status"></span>
+    </section>
+  </div>
+
+  <p class="note">🔒 LM Type Scale calcula todo dentro de tu navegador: tus textos no se envían a ningún servidor. Solo se conecta a Google Fonts para cargar las tipografías que eliges.</p>
+  <p class="contact">Más información, escríbeme a <a href="mailto:carolina.quiroz@leytonmedia.com">carolina.quiroz@leytonmedia.com</a></p>
+</div>
+
+<script>
+"use strict";
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+  // Google Fonts catalogue (latin), by popularity: name|category|weights in hundreds
+  const FONTS = "Google Sans|s|4567;Roboto|s|123456789;Inter|s|123456789;Open Sans|s|345678;Poppins|s|123456789;Lato|s|13479;Montserrat|s|123456789;Noto Sans JP|s|123456789;Roboto Condensed|s|123456789;Arimo|s|4567;Raleway|s|123456789;Nunito Sans|s|23456789;Oswald|s|234567;Noto Sans|s|123456789;Figtree|s|3456789;Outfit|s|123456789;Playfair Display|r|456789;Nunito|s|23456789;Rubik|s|3456789;Lora|r|4567;Roboto Mono|m|1234567;DM Sans|s|123456789;IBM Plex Sans|s|1234567;Manrope|s|2345678;Barlow|s|123456789;Bebas Neue|s|4;Archivo Black|s|4;Noto Sans KR|s|123456789;JetBrains Mono|m|12345678;Jost|s|123456789;Merriweather|r|3456789;Share Tech|s|4;Smooch Sans|s|123456789;IBM Plex Mono|m|1234567;Inter Tight|s|123456789;Ubuntu|s|3457;Bricolage Grotesque|s|2345678;Quicksand|s|34567;Roboto Slab|r|123456789;Kanit|s|123456789;Plus Jakarta Sans|s|2345678;Titillium Web|s|234679;Archivo|s|123456789;Lobster Two|d|47;Schibsted Grotesk|s|456789;Space Grotesk|s|34567;Changa One|d|4;Fjalla One|s|4;Work Sans|s|123456789;Fraunces|r|123456789;Libre Baskerville|r|4567;Google Sans Flex|s|123456789;Roboto Flex|s|123456789;Dancing Script|h|4567;Inconsolata|m|23456789;Libre Franklin|s|123456789;PT Serif|r|47;Anton|s|4;Caveat|h|4567;Mulish|s|23456789;Hind Siliguri|s|34567;Karla|s|2345678;Noto Sans TC|s|123456789;Source Sans 3|s|23456789;Josefin Sans|s|1234567;PT Sans|s|47;Noto Sans SC|s|123456789;Source Serif 4|r|23456789;Barlow Condensed|s|123456789;EB Garamond|r|45678;Geist|s|123456789;Mukta|s|2345678;Black Ops One|d|4;Prompt|s|123456789;Source Code Pro|m|23456789;Nanum Gothic|s|478;Noto Serif|r|123456789;Saira|s|123456789;Fredoka|s|34567;Noto Sans Khmer|s|123456789;Cormorant Garamond|r|34567;Rajdhani|s|34567;Sora|s|12345678;Barlow Semi Condensed|s|123456789;Fira Sans|s|123456789;Pacifico|h|4;Ramabhadra|s|4;Anek Telugu|s|12345678;Be Vietnam Pro|s|123456789;Heebo|s|123456789;Teko|s|34567;Epilogue|s|123456789;M PLUS 1p|s|1345789;Marcellus|r|4;Abel|s|4;DM Serif Display|r|4;Lexend Deca|s|123456789;Urbanist|s|123456789;Gravitas One|d|4;Spectral|r|2345678;Cairo|s|23456789;Geist Mono|m|123456789;Play|s|47;M PLUS Rounded 1c|s|1345789;Saira Condensed|s|123456789;Bungee|d|4;Kalam|h|347;Atkinson Hyperlegible|s|47;Comfortaa|d|34567;Lexend|s|123456789;Noto Serif JP|r|23456789;Assistant|s|2345678;Sarabun|s|12345678;Nanum Gothic Coding|h|47;Hanken Grotesk|s|123456789;Literata|r|23456789;Instrument Sans|s|4567;Instrument Serif|r|4;Luckiest Guy|d|4;Noto Serif TC|r|23456789;Alexandria|s|123456789;Satisfy|h|4;Fira Sans Condensed|s|123456789;Hind|s|34567;Alfa Slab One|d|4;Cormorant|r|34567;Golos Text|s|456789;Oxygen|s|347;Merriweather Sans|s|345678;Public Sans|s|123456789;Roboto Serif|r|123456789;Chakra Petch|s|34567;Comic Neue|h|347;Noto Sans Mono|s|123456789;Orbitron|s|456789;Rethink Sans|s|45678;Zen Kaku Gothic New|s|34579;Baskervville|r|4567;Crimson Text|r|467;Zeyada|h|4;Crimson Pro|r|23456789;Lobster|d|4;Catamaran|s|123456789;Dosis|s|2345678;Onest|s|123456789;Rowdies|d|347;Cinzel|r|456789;STIX Two Text|r|4567;Unbounded|s|23456789;Arvo|r|47;Bitter|r|123456789;Hammersmith One|s|4;Chivo|s|123456789;Newsreader|r|2345678;Space Mono|m|47;Tajawal|s|2345789;Great Vibes|h|4;Signika|s|34567;Tenor Sans|s|4;Khand|s|34567;Maven Pro|s|456789;Red Hat Display|s|3456789;Commissioner|s|123456789;Noto Sans Tamil|s|123456789;News Cycle|s|47;Gabarito|d|456789;Noto Serif SC|r|23456789;Archivo Narrow|s|4567;Noto Sans Arabic|s|123456789;Courgette|h|4;Questrial|s|4;Righteous|d|4;Noto Serif KR|r|23456789;Oxanium|d|2345678;Noto Sans Devanagari|s|123456789;PT Sans Narrow|s|47;Rubik Mono One|s|4;Philosopher|s|47;Cabin|s|4567;Faustina|r|345678;Sanchez|r|4;Amiri|r|47;VT323|m|4;Bodoni Moda|r|456789;Nanum Pen Script|h|4;Syne|s|45678;Advent Pro|s|123456789;IBM Plex Serif|r|1234567;Changa|s|2345678;Overpass|s|123456789;DM Mono|m|345;Gilda Display|r|4;Permanent Marker|h|4;Host Grotesk|s|345678;Noto Sans Thai|s|123456789;Shippori Mincho|r|45678;Noticia Text|r|47;Press Start 2P|d|4;IBM Plex Sans Arabic|s|1234567;Indie Flower|h|4;Sofia Sans Condensed|s|123456789;Angkor|d|4;Alata|s|4;Atkinson Hyperlegible Next|s|2345678;Baloo 2|d|45678;Quantico|s|47;Albert Sans|s|123456789;Homemade Apple|h|4;LINE Seed JP|s|1478;Tangerine|h|47;Metal Mania|d|4;Noto Kufi Arabic|s|123456789;Exo 2|s|123456789;Gruppo|s|4;Lilita One|d|4;Readex Pro|s|234567;Courier Prime|m|47;Istok Web|s|47;Asap|s|123456789;Noto Nastaliq Urdu|r|4567;Rammetto One|d|4;Almarai|s|3478;Encode Sans Condensed|s|123456789;Fira Sans Extra Condensed|s|123456789;Architects Daughter|h|4;Frank Ruhl Libre|r|3456789;Martel|r|2346789;Vollkorn|r|456789;Noto Sans Telugu|s|123456789;Geologica|s|123456789;Gloock|r|4;Noto Sans HK|s|123456789;Red Hat Text|s|34567;Abril Fatface|d|4;Funnel Sans|s|345678;Patrick Hand|h|4;Do Hyeon|s|4;Exo|s|123456789;Bangers|d|4;Noto Serif Bengali|r|123456789;Anek Bangla|s|12345678;Noto Sans Myanmar|s|123456789;Alegreya|r|456789;Libre Bodoni|r|4567;Zilla Slab|r|34567;Concert One|d|4;Monda|s|4567;Noto Sans Display|s|123456789;Cookie|h|4;Lexend Giga|s|123456789;Nanum Myeongjo|r|478;ABeeZee|s|4;Funnel Display|d|345678;Viga|s|4;Cormorant Infant|r|34567;El Messiri|s|4567;Vidaloka|r|4;Amatic SC|h|47;Anuphan|s|1234567;Russo One|s|4;Rye|d|4;Sorts Mill Goudy|r|4;IBM Plex Sans Condensed|s|1234567;Silkscreen|d|47;Varela Round|s|4;BIZ UDPGothic|s|47;Noto Naskh Arabic|r|4567;Young Serif|r|4;GFS Didot|r|4;Saira Semi Condensed|s|123456789;Zen Old Mincho|r|45679;Mr Dafoe|h|4;Yanone Kaffeesatz|s|234567;Besley|r|456789;Dela Gothic One|d|4;Yantramanav|s|134579;Gochi Hand|h|4;Volkhov|r|47;Aleo|r|123456789;Familjen Grotesk|s|4567;IBM Plex Sans JP|s|1234567;Libre Caslon Display|r|4;Noto Sans Hebrew|s|123456789;Pathway Gothic One|s|4;Slabo 27px|r|4;Montserrat Alternates|s|123456789;Kumbh Sans|s|123456789;Khula|s|34678;Sacramento|h|4;Antonio|s|1234567;Bevan|r|4;Hind Madurai|s|34567;Shadows Into Light|h|4;DM Serif Text|r|4;IBM Plex Sans Thai|s|1234567;Noto Sans Georgian|s|123456789;Alice|r|4;Lexend Zetta|s|123456789;Martian Mono|m|12345678;Sofia Sans|s|123456789;Annie Use Your Telescope|h|4;Lemonada|d|34567;Black Han Sans|s|4;Grenze Gotisch|d|123456789;Biryani|s|2346789;Carter One|d|4;Nothing You Could Do|h|4;Cuprum|s|4567;Handlee|h|4;League Spartan|s|123456789;Domine|r|4567;Pirata One|d|4;Noto Sans Gujarati|s|123456789;Aclonica|s|4;Google Sans Code|m|345678;Oleo Script|d|47;Zen Maru Gothic|s|34579;Potta One|d|4;Libre Caslon Text|r|47;Sriracha|h|4;Antic Slab|r|4;Blinker|s|12346789;M PLUS 2|s|123456789;Prata|r|4;Francois One|s|4;Jersey 25|d|4;Yellowtail|h|4;Fira Code|m|34567;Geo|s|4;Josefin Slab|r|1234567;Mona Sans|s|23456789;Cabin Condensed|s|4567;Italianno|h|4;Corinthia|h|47;Taviraj|r|123456789;Sofia|h|4;Krona One|s|4;Petrona|r|123456789;PT Mono|m|4;Rozha One|r|4;Special Elite|d|4;Basic|s|4;Sen|s|45678;Alegreya Sans|s|1345789;Cardo|r|47;Mada|s|23456789;Playball|d|4;UnifrakturMaguntia|d|4;Bowlby One SC|d|4;Chivo Mono|m|123456789;PT Sans Caption|s|47;Acme|s|4;Darker Grotesque|s|3456789;Akshar|s|34567;Gloria Hallelujah|h|4;Old Standard TT|r|47;Pinyon Script|h|4;Bree Serif|r|4;Rufina|r|47;Kaushan Script|h|4;Pridi|r|234567;Sofia Sans Extra Condensed|s|123456789;Neuton|r|23478;Noto Serif Devanagari|r|123456789;Creepster|d|4;Pontano Sans|s|34567;Cinzel Decorative|d|479;Alex Brush|h|4;Sofia Sans Semi Condensed|s|123456789;Quattrocento Sans|s|47;Trirong|r|123456789;Fugaz One|d|4;Lexend Exa|s|123456789;Signika Negative|s|34567;Poiret One|d|4;Yatra One|d|4;Bentham|r|4;Lalezar|s|4;Arapey|r|4;Covered By Your Grace|h|4;Crete Round|r|4;Red Hat Mono|m|34567;Petit Formal Script|h|4;Anybody|d|123456789;Audiowide|d|4;Playfair|r|3456789;Cantarell|s|47;Faster One|d|4;Staatliches|d|4;Aboreto|d|4;Graduate|r|4;Actor|s|4;Science Gothic|s|123456789;Noto Sans Malayalam|s|123456789;Patua One|d|4;Shantell Sans|d|345678;Vazirmatn|s|123456789;Nanum Brush Script|h|4;Reenie Beanie|h|4;Sawarabi Mincho|r|4;Baloo Bhai 2|d|45678;Chelsea Market|d|4;Days One|s|4;Belleza|s|4;Share|s|47;Hind Guntur|s|34567;Arsenal|s|47;K2D|s|12345678;Anek Devanagari|s|12345678;Azeret Mono|m|123456789;Racing Sans One|d|4;Sedgwick Ave Display|h|4;Jua|s|4;Special Gothic|s|4567;Averia Serif Libre|d|347;Bona Nova SC|r|47;Asap Condensed|s|23456789;Noto Sans Lao|s|123456789;Averia Libre|d|347;PT Serif Caption|r|4;Radio Canada Big|s|4567;Noto Sans Bengali|s|123456789;Passion One|d|479;Poller One|d|4;Parisienne|h|4;Tilt Warp|d|4;Ysabeau Office|s|123456789;Alef|s|47;Bai Jamjuree|s|234567;Encode Sans|s|123456789;Cantata One|r|4;BIZ UDPMincho|r|47;Unna|r|47;Fjord One|r|4;Hina Mincho|r|4;Sawarabi Gothic|s|4;Wix Madefor Display|s|45678;Boogaloo|d|4;Gothic A1|s|123456789;Playfair Display SC|r|479;Zain|s|234789;Hepta Slab|r|123456789;Ruda|s|456789;Caveat Brush|h|4;RocknRoll One|s|4;Tinos|r|47;Judson|r|47;Ms Madi|h|4;Allura|h|4;Alumni Sans|s|123456789;Barriecito|d|4;Ibarra Real Nova|r|4567;Quattrocento|r|47;Monsieur La Doulaise|h|4;Ultra|r|4;Pragati Narrow|s|47;Rosario|s|34567;Bitcount Grid Double|d|123456789;Baloo Thambi 2|d|45678;Shippori Mincho B1|r|45678;Anton SC|s|4;Kosugi|s|4;Lexend Peta|s|123456789;Radio Canada|s|34567;Georama|s|123456789;Shippori Antique|s|4;Ruslan Display|d|4;Shadows Into Light Two|h|4;Abhaya Libre|r|45678;Scheherazade New|r|4567;Tiro Devanagari Hindi|r|4;Carlito|s|47;Irish Grover|d|4;Share Tech Mono|m|4;Cousine|m|47;Forum|d|4;Zalando Sans SemiExpanded|s|23456789;Bayon|s|4;Fondamento|h|4;Zen Kaku Gothic Antique|s|34579;Oxygen Mono|m|4;Wix Madefor Text|s|45678;Klee One|h|46;Kristi|h|4;Enriqueta|r|4567;Noto Sans Sinhala|s|123456789;Rampart One|d|4;Rubik Doodle Shadow|d|4;Allerta|s|4;Amaranth|s|47;Londrina Solid|d|1349;Michroma|s|4;Shrikhand|d|4;Eater|d|4;Yesteryear|h|4;Brygada 1918|r|4567;Nobile|s|457;Chewy|d|4;Didact Gothic|s|4;Rancho|h|4;Calligraffitti|h|4;Carrois Gothic|s|4;Pangolin|h|4;Rokkitt|r|123456789;Noto Serif Display|r|123456789;Recursive|s|3456789;M PLUS 1|s|123456789;Syne Mono|m|4;Cutive Mono|m|4;Piazzolla|r|123456789;Yeseva One|d|4;Hind Vadodara|s|34567;Meow Script|h|4;Unica One|d|4;Charis SIL|r|47;Itim|h|4;Paytone One|s|4;Monomaniac One|s|4;Fanwood Text|r|4;Gowun Batang|r|47;Jura|s|34567;Ubuntu Condensed|s|4;Belanosima|s|467;Croissant One|d|4;Pixelify Sans|d|4567;Allerta Stencil|s|4;Dongle|s|347;Telex|s|4;Zen Dots|d|4;Phudu|d|3456789;Akatab|s|456789;Andada Pro|r|45678;Titan One|d|4;Knewave|d|4;Ma Shan Zheng|h|4;Inknut Antiqua|r|3456789;Kodchasan|s|234567;Noto Sans Kannada|s|123456789;Beth Ellen|h|4;Eczar|r|45678;Whisper|h|4;Farro|s|3457;League Gothic|s|4;Marcellus SC|r|4;MonteCarlo|h|4;Baloo Tamma 2|d|45678;Candal|s|4;Mrs Saint Delafield|h|4;Rock Salt|h|4;Fahkwang|s|234567;Finlandica Text|s|123456789;Train One|d|4;Alegreya Sans SC|s|1345789;Voltaire|s|4;Charm|h|47;Merienda|h|3456789;Baloo Da 2|d|45678;Scada|s|47;Spline Sans|s|34567;Ubuntu Mono|m|47;ZCOOL QingKe HuangYou|s|4;Zen Antique Soft|r|4;Aldrich|s|4;Fauna One|r|4;Limelight|d|4;Kaisei Decol|r|457;Major Mono Display|m|4;Zalando Sans Expanded|s|23456789;Protest Revolution|d|4;Reggae One|d|4;IBM Plex Sans KR|s|1234567;Poltawski Nowy|r|4567;Darumadrop One|d|4;Leckerli One|h|4;Germania One|d|4;Sumana|r|47;Amiko|s|467;Zalando Sans|s|23456789;Rubik Dirt|d|4;BenchNine|s|347;Reddit Sans Condensed|s|23456789;Rubik Glitch|d|4;Gentium Book Plus|r|47;Kosugi Maru|s|4;Baloo Bhaijaan 2|d|45678;Laila|r|34567;Sunflower|s|357;Fustat|s|2345678;IM Fell DW Pica|r|4;Secular One|s|4;Carattere|h|4;Sarala|s|47;TikTok Sans|s|3456789;Meddon|h|4;National Park|s|2345678;Gasoek One|s|4;Sansita|s|4789;Kiwi Maru|r|345;Sarpanch|s|456789;Baloo Chettan 2|d|45678;Gelasio|r|4567;Sometype Mono|m|4567;BIZ UDGothic|s|47;M PLUS 1 Code|m|1234567;Coiny|d|4;Fira Mono|m|457;Oooh Baby|h|4;Hahmlet|r|123456789;Imprima|s|4;Mate|r|4;Allison|h|4;Inder|s|4;Anek Tamil|s|12345678;Cormorant SC|r|34567;Italiana|s|4;Aladin|d|4;Lusitana|r|47;Yuji Mai|r|4;Handjet|d|123456789;Gurajada|s|4;Allan|d|47;Fontdiner Swanky|d|4;Suez One|r|4;Tektur|d|456789;Andika|s|47;Euphoria Script|h|4;Buenard|r|4567;Imperial Script|h|4;Rochester|h|4;Tomorrow|s|123456789;Gamja Flower|h|4;Kreon|r|34567;Chango|d|4;Encode Sans Semi Expanded|s|123456789;Mountains of Christmas|d|47;Vollkorn SC|r|4679;Bowlby One|d|4;IBM Plex Sans Hebrew|s|1234567;Momo Signature|s|4;Shojumaru|d|4;Chiron GoRound TC|s|23456789;Noto Serif Tamil|r|123456789;Mirza|r|4567;Ruwudu|r|4567;Spline Sans Mono|m|34567;Alan Sans|s|3456789;Neucha|h|4;Krub|s|234567;Noto Sans Warang Citi|s|4;Platypi|r|345678;Noto Sans Meetei Mayek|s|123456789;SN Pro|s|23456789;Varela|s|4;Cal Sans|s|4;DotGothic16|s|4;Anonymous Pro|m|47;Zhi Mang Xing|h|4;Anek Latin|s|12345678;Berkshire Swash|h|4;Kantumruy Pro|s|1234567;Noto Serif Khmer|r|123456789;Amita|h|47;Protest Riot|d|4;Gantari|s|123456789;Sancreek|d|4;Meie Script|h|4;Numans|s|4;Sintony|s|47;Antic|s|4;Economica|s|47;Goldman|d|47;Mitr|s|234567;Murecho|s|123456789;Vina Sans|d|4;Damion|h|4;Noto Serif Kannada|r|123456789;Gowun Dodum|s|4;Markazi Text|r|4567;Unkempt|d|47;Saira Extra Condensed|s|123456789;Solway|r|34578;Beiruti|s|23456789;Reem Kufi|s|4567;Caprasimo|d|4;Solitreo|h|4;Afacad|s|4567;Alkatra|d|4567;Rambla|s|47;Fredericka the Great|d|4;Jaldi|s|47;Mynerve|h|4;Baloo Tammudu 2|d|45678;Noto Serif HK|r|23456789;Palanquin Dark|s|4567;Lemon|d|4;Electrolize|s|4;Mukta Malar|s|2345678;Noto Sans Samaritan|s|4;Codystar|d|34;Gudea|s|47;LXGW WenKai TC|h|347;Julius Sans One|s|4;McLaren|d|4;Noto Sans Oriya|s|123456789;Balsamiq Sans|d|47;Encode Sans Semi Condensed|s|123456789;Homenaje|s|4;Antic Didone|r|4;Chicle|d|4;Atkinson Hyperlegible Mono|s|2345678;Tourney|d|123456789;Delius|h|4;Faculty Glyphic|s|4;Corben|d|47;Grandstander|d|123456789;Ledger|r|4;Protest Strike|d|4;Noto Sans Armenian|s|123456789;Qahiri|s|4;BBH Hegarty|s|4;Federo|s|4;Rakkas|d|4;Caesar Dressing|d|4;DynaPuff|d|4567;Marck Script|h|4;Grand Hotel|h|4;Gugi|d|4;B612 Mono|m|47;Walter Turncoat|h|4;Chonburi|d|4;Yeon Sung|d|4;Fenix|r|4;Monoton|d|4;Six Caps|s|4;Bona Nova|r|47;Koulen|d|4;Story Script|s|4;Calistoga|d|4;Comic Relief|d|47;Momo Trust Display|s|4;Fasthand|d|4;IM Fell English|r|4;Sansita Swashed|d|3456789;Monofett|m|4;Reddit Sans|s|23456789;Zen Antique|r|4;Caladea|r|47;Denk One|s|4;Jomhuria|d|4;Slabo 13px|r|4;Balthazar|r|4;Convergence|s|4;Sigmar One|d|4;Anek Gujarati|s|12345678;Halant|r|34567;Arbutus Slab|r|4;Oregano|d|4;Stack Sans Notch|s|234567;Bigshot One|d|4;Fragment Mono|m|4;Sedgwick Ave|h|4;Trocchi|r|4;Asar|r|4;Castoro|r|4567;Rubik Wet Paint|d|4;Anek Kannada|s|12345678;Cormorant Unicase|r|34567;Adamina|r|4;Mako|s|4;Devonshire|h|4;Baloo Bhaina 2|d|45678;Hachi Maru Pop|h|4;Song Myung|r|4;Noto Serif Gujarati|r|123456789;Spirax|d|4;Yuji Boku|r|4;Goudy Bookletter 1911|r|4;Vibur|h|4;Miniver|d|4;Modak|d|4;Jacquard 24|d|4;Gulzar|r|4;Jolly Lodger|d|4;Climate Crisis|d|4;Coda|d|48;Mouse Memoirs|s|4;Gabriela|r|4;Long Cang|h|4;Momo Trust Sans|s|2345678;Shalimar|h|4;Artifika|r|4;Noto Sans Coptic|s|4;Big Shoulders|d|123456789;Bokor|d|4;Hi Melody|h|4;Shanti|s|4;Mea Culpa|h|4;MuseoModerno|d|123456789;Wire One|s|4;Gemunu Libre|s|2345678;Hurricane|h|4;Birthstone|h|4;Noto Sans Mongolian|s|4;Aoboshi One|r|4;Jersey 20|d|4;Copse|r|4;Single Day|d|4;Geostar Fill|d|4;Marmelad|s|4;Playpen Sans Arabic|h|12345678;Quintessential|h|4;Sunshiney|h|4;Atomic Age|d|4;Monomakh|d|4;Parkinsans|s|345678;Castoro Titling|d|4;Cedarville Cursive|h|4;Inclusive Sans|s|34567;Elms Sans|s|123456789;IBM Plex Sans Thai Looped|s|1234567;Libre Caslon Condensed|r|4567;Amiri Quran|r|4;Notable|s|4;Karma|r|34567;Shippori Antique B1|s|4;Iceberg|d|4;Ropa Sans|s|4;Manuale|r|345678;Noto Sans Gurmukhi|s|123456789;Xanh Mono|m|4;Unlock|d|4;Bad Script|h|4;Hanuman|r|123456789;Medula One|d|4;Niramit|s|234567;Strait|s|4;Swanky and Moo Moo|h|4;Tiny5|d|123456789;Tiro Bangla|r|4;Iceland|d|4;Macondo Swash Caps|d|4;Noto Serif Georgian|r|123456789;Montserrat Underline|s|123456789;La Belle Aurore|h|4;Loved by the King|h|4;Spectral SC|r|2345678;Crushed|d|4;Mochiy Pop One|s|4;Reddit Mono|m|23456789;Kavivanar|h|4;Manjari|s|147;Agbalumo|d|4;Moderustic|s|345678;Aref Ruqaa|r|47;Londrina Outline|d|4;Stack Sans Headline|s|234567;Bellefair|r|4;Gayathri|s|147;Madimi One|s|4;Overpass Mono|m|34567;Stylish|s|4;Amethysta|r|4;Chiron Sung HK|r|23456789;Metamorphous|d|4;Oranienbaum|r|4;Akaya Telivigala|d|4;Special Gothic Expanded One|s|4;Freehand|d|4;Pliant|s|123456789;Intel One Mono|m|34567;Timmana|s|4;Glory|s|12345678;Miriam Libre|s|4567;Stalemate|h|4;Syncopate|s|47;Zen Tokyo Zoo|d|4;Joti One|d|4;Just Me Again Down Here|h|4;Belgrano|r|4;MedievalSharp|d|4;Bungee Shade|d|4;Inika|r|47;Nixie One|d|4;AR One Sans|s|4567;Cairo Play|s|23456789;Lekton|m|47;Mooli|s|4;Libertinus Sans|s|47;Passions Conflict|h|4;Engagement|h|4;Mozilla Text|s|234567;Sree Krushnadevaraya|r|4;Borel|h|4;Macondo|d|4;Noto Sans Thaana|s|123456789;Kaisei Tokumin|r|4578;Kripa|s|123456789;Ceviche One|d|4;Jersey 10|d|4;Kameron|r|4567;Mukta Vaani|s|2345678;Squada One|d|4;Magra|s|47;Mozilla Headline|s|234567;Orbit|s|4;Anta|s|4;Mogra|d|4;Kaisei HarunoUmi|r|457;Kaisei Opti|r|457;Amarante|d|4;Gidugu|s|4;ZCOOL KuaiLe|s|4;Mali|h|234567;Butcherman|d|4;Finger Paint|d|4;Playpen Sans Hebrew|h|12345678;Estedad|s|123456789;Sail|d|4;Keania One|d|4;Teachers|s|45678;Flamenco|d|34;Livvic|s|12345679;REM|s|123456789;Stack Sans Text|s|234567;IM Fell Double Pica SC|r|4;Maitree|r|234567;Bellota Text|d|347;Gaegu|h|347;Luxurious Roman|d|4;Mandali|s|4;Martel Sans|s|2346789;Mr De Haviland|h|4;IM Fell French Canon SC|r|4;Sour Gummy|s|123456789;Odibee Sans|d|4;Delicious Handrawn|h|4;Skranji|d|47;IM Fell Great Primer SC|r|4;Uncial Antiqua|d|4;Ancizar Serif|r|3456789;Gorditas|d|47;Mukta Mahee|s|2345678;Nova Square|d|4;Autour One|d|4;Bagel Fat One|d|4;Lugrasimo|h|4;Sekuya|d|4;Nokora|s|123456789;Romanesco|h|4;Chela One|d|4;Freeman|d|4;Style Script|h|4;Text Me One|s|4;Gotu|s|4;Noto Serif Ethiopic|r|123456789;Stardos Stencil|d|47;Tiro Telugu|r|4;Kadwa|r|47;Sirin Stencil|d|4;Lexend Tera|s|123456789;Water Brush|h|4;Lateef|r|2345678;Metal|d|4;Niconne|h|4;Rasa|r|34567;New Tegomin|r|4;Ubuntu Sans|s|12345678;Alumni Sans Pinstripe|s|4;Noto Sans Tangsa|s|4567;Epunda Sans|s|3456789;Bubblegum Sans|d|4;Donegal One|r|4;Lacquer|d|4;Kurale|r|4;Menbere|s|1234567;Alegreya SC|r|45789;Nuosu SIL|s|4;Ravi Prakash|d|4;Noto Sans Osmanya|s|4;Black And White Picture|d|4;Della Respira|r|4;Glegoo|r|47;Arbutus|r|4;Yusei Magic|s|4;Konkhmer Sleokchher|d|4;Noto Rashi Hebrew|r|123456789;Fruktur|d|4;Hedvig Letters Sans|s|4;Ovo|r|4;Bigelow Rules|d|4;Licorice|h|4;Palanquin|s|1234567;Praise|h|4;Vesper Libre|r|4579;Elsie|d|49;Hubballi|s|4;Inria Serif|r|347;ADLaM Display|d|4;Afacad Flux|s|123456789;Geom|s|3456789;Send Flowers|h|4;Tillana|d|45678;Barrio|d|4;Lunasima|s|47;Pathway Extreme|s|123456789;Abyssinica SIL|r|4;Athiti|s|234567;Buda|d|3;Stoke|r|34;Armata|s|4;Cambo|r|4;Miltonian Tattoo|d|4;Stint Ultra Condensed|r|4;Stalinist One|d|4;KoHo|s|234567;Sahitya|r|47;Kumar One|d|4;Mochiy Pop P One|s|4;Ancizar Sans|s|123456789;B612|s|47;Expletus Sans|d|4567;Sedan SC|r|4;Cactus Classical Serif|r|4;Inria Sans|s|347;Mr Bedfort|h|4;Radley|r|4;Scope One|r|4;Cossette Titre|s|47;Luxurious Script|h|4;Bakbak One|d|4;Ubuntu Sans Mono|m|4567;Proza Libre|s|45678;Ranga|d|47;Dangrek|d|4;Bilbo Swash Caps|h|4;Noto Sans Thai Looped|s|123456789;Oi|d|4;Mallanna|s|4;Alumni Sans Inline One|d|4;Baloo Paaji 2|d|45678;Hedvig Letters Serif|r|4;Doto|s|123456789;Kalnia|r|1234567;Kotta One|r|4;Norican|h|4;Cossette Texte|s|47;Nova Oval|d|4;Ephesis|h|4;Jacques Francois|r|4;Noto Sans Runic|s|4;Pattaya|s|4;Aref Ruqaa Ink|r|47;Cherry Bomb One|d|4;Huninn|s|4;League Script|h|4;Mate SC|r|4;Podkova|r|45678;Twinkle Star|h|4;Tai Heritage Pro|r|47;Bungee Hairline|d|4;Kelly Slab|d|4;Mrs Sheppards|h|4;Fascinate|d|4;Viaoda Libre|d|4;Peddana|r|4;Spinnaker|s|4;Arya|s|47;Ga Maamli|d|4;Coming Soon|h|4;East Sea Dokdo|h|4;Passero One|d|4;Bonbon|h|4;Patrick Hand SC|h|4;Cabin Sketch|d|47;Jersey 15|d|4;Kolker Brush|h|4;Noto Sans Sora Sompeng|s|4567;Original Surfer|d|4;Grape Nuts|h|4;Noto Serif Thai|r|123456789;Sankofa Display|s|4;Metrophobic|s|4;Tiro Tamil|r|4;BhuTuka Expanded One|r|4;Grechen Fuemen|h|4;Clicker Script|h|4;Plaster|d|4;Ballet|h|4;Noto Serif Tangut|r|4;Seymour One|s|4;Vast Shadow|r|4;Kings|h|4;Mina|s|47;Kedebideri|s|456789;Suranna|r|4;Updock|h|4;Headland One|r|4;Jaini Purva|d|4;Sniglet|d|48;Londrina Sketch|d|4;Amarna|s|1234567;Montagu Slab|r|1234567;Arizonia|h|4;Peralta|r|4;Ponomar|d|4;Averia Sans Libre|d|347;Noto Sans Carian|s|4;Kode Mono|m|4567;Noto Sans Hanunoo|s|4;Lustria|r|4;Odor Mean Chey|r|4;Winky Rough|s|3456789;Epunda Slab|r|3456789;Fascinate Inline|d|4;Love Ya Like A Sister|d|4;Slackey|d|4;M PLUS U|s|123456789;Yrsa|r|34567;Cormorant Upright|r|34567;Edu SA Hand|h|4567;IM Fell English SC|r|4;Firjar|s|12345678;Mohave|s|34567;IBM Plex Sans Devanagari|s|1234567;Slackside One|h|4;Alike Angular|r|4;Bungee Inline|d|4;Ole|h|4;Carme|s|4;Snowburst One|d|4;Trade Winds|d|4;Noto Sans Sunuwar|s|4;Protest Guerrilla|d|4;Yuji Syuku|r|4;Doppio One|s|4;Just Another Hand|h|4;Aubrey|d|4;Nata Sans|s|123456789;Rubik Puddles|d|4;Brawler|r|47;Herr Von Muellerhoff|h|4;Rubik Microbe|d|4;Bpmf Iansui|h|4;Molengo|s|4;GFS Neohellenic|s|47;Noto Sans Takri|s|4;Zen Kurenaido|s|4;Genos|s|123456789;Noto Sans Bamum|s|4567;Port Lligat Sans|s|4;BioRhyme|r|2345678;Edu NSW ACT Cursive|h|4567;Kumar One Outline|d|4;David Libre|r|457;Galada|d|4;Noto Sans Nandinagari|s|4;Nova Round|d|4;Rock 3D|d|4;Turret Road|d|234578;Federant|d|4;Seaweed Script|d|4;Noto Sans Ethiopic|s|123456789;Noto Sans Yi|s|4;Sulphur Point|s|347;Birthstone Bounce|h|45;Noto Music|s|4;Noto Serif Yezidi|r|4567;Alatsi|s|4;Anaheim|s|45678;Noto Sans Syloti Nagri|s|4;Noto Serif Hebrew|r|123456789;Noto Serif Tibetan|r|123456789;Playpen Sans|h|12345678;Qwigley|h|4;Saira Stencil|d|123456789;Average Sans|s|4;Bonheur Royale|h|4;Noto Sans Brahmi|s|4;Almendra|r|47;Bellota|d|347;Bpmf Zihi Kai Std|s|4;Lavishly Yours|h|4;Libertinus Serif|r|467;Lancelot|d|4;Noto Sans Sundanese|s|4567;Agdasima|s|47;Blaka Hollow|d|4;Grenze|r|123456789;Bahiana|d|4;Bitcount Prop Double|d|123456789;Duru Sans|s|4;Marvel|s|47;Yuji Hentaigana Akari|h|4;Ysabeau SC|s|123456789;Chocolate Classical Sans|s|4;Noto Sans Tai Le|s|4;Noto Sans Avestan|s|4;Megrim|d|4;Noto Serif Makasar|r|4;Truculenta|s|123456789;ZCOOL XiaoWei|s|4;Noto Serif Ottoman Siyaq|r|4;Montenegrin Gothic One|r|4;Blaka Ink|d|4;Ribeye|d|4;Noto Sans Buginese|s|4;Square Peg|h|4;Noto Sans Old North Arabian|s|4;Oldenburg|d|4;Noto Sans Syriac Western|s|123456789;Mansalva|h|4;Noto Sans Caucasian Albanian|s|4;Noto Sans Ol Chiki|s|4567;The Girl Next Door|h|4;BBH Bogle|s|4;Kavoon|d|4;Julee|h|4;Noto Sans Cham|s|123456789;Bitcount Single Ink|d|123456789;Comme|s|123456789;Qwitcher Grypen|h|47;Emilys Candy|d|4;Noto Sans Osage|s|4;Frijole|d|4;Redaction 50|d|47;Bitcount Grid Single Ink|d|123456789;Spicy Rice|d|4;Yuyu|h|4;Encode Sans Expanded|s|123456789;Explora|h|4;Noto Sans Inscriptional Pahlavi|s|4;Edu TAS Beginner|h|4567;Noto Sans Newa|s|4;Yomogi|h|4;Noto Sans Imperial Aramaic|s|4;Playpen Sans Thai|h|12345678;Risque|d|4;Rouge Script|h|4;Yuji Hentaigana Akebono|h|4;BJCree|r|4567;Sansation|s|347;UnifrakturCook|d|7;Caudex|r|47;Delius Swash Caps|h|4;Gluten|d|123456789;Idiqlat|r|234;Pompiere|d|4;Capriola|s|4;Lumanosimo|h|4;Beau Rivage|h|4;Baskervville SC|r|4567;Noto Sans Mende Kikakui|s|4;Rubik Pixels|d|4;Atma|d|34567;Cute Font|d|4;Noto Sans Ogham|s|4;Goblin One|d|4;Redaction 35|d|47;Wendy One|s|4;Asul|r|47;Noto Sans Sogdian|s|4;Overlock|d|479;Bitcount Grid Double Ink|d|123456789;IM Fell French Canon|r|4;Jersey 25 Charted|d|4;Galindo|d|4;Aguafina Script|h|4;Esteban|r|4;Noto Sans Meroitic|s|4;Quando|r|4;Rubik Moonrocks|d|4;Cutive|r|4;Edu VIC WA NT Hand Pre|h|4567;Akaya Kanadaka|d|4;Redaction 10|r|47;Poetsen One|d|4;Kufam|s|456789;Noto Sans Linear B|s|4;Srisakdi|d|47;Lexend Mega|s|123456789;Noto Sans Psalter Pahlavi|s|4;Parastoo|r|4567;Prosto One|d|4;Comforter|h|4;Noto Sans Old Sogdian|s|4;Noto Sans Mandaic|s|4;Noto Serif Ahom|r|4;Betania Patmos GDL|h|4;Pavanam|s|4;Jomolhari|r|4;Battambang|d|13479;Dorsa|s|4;Rationale|s|4;Contrail One|d|4;IM Fell Great Primer|r|4;Lisu Bosa|r|23456789;Asimovian|s|4;Stick No Bills|s|2345678;Cambay|s|47;Noto Serif Armenian|r|123456789;Noto Serif Vithkuqi|r|4567;Jockey One|s|4;Schoolbell|h|4;Tiro Devanagari Marathi|r|4;Noto Sans Medefaidrin|s|4567;Rum Raisin|s|4;Dhurjati|s|4;Noto Sans Old Hungarian|s|4;Noto Sans Vai|s|4;Dawning of a New Day|h|4;Maname|r|4;Manufacturing Consent|d|4;Oleo Script Swash Caps|d|47;Ramaraja|r|4;Tilt Neon|d|4;Poor Story|d|4;IM Fell DW Pica SC|r|4;Fuzzy Bubbles|h|47;Noto Serif Khojki|r|4567;Lovers Quarrel|h|4;Erica One|d|4;Red Rose|d|34567;Liter|s|4;Average|r|4;Braah One|s|4;Cherry Swash|d|47;Bruno Ace SC|d|4;Anek Malayalam|s|12345678;Gveret Levin|h|4;Karantina|d|347;Chilanka|h|4;Vujahday Script|h|4;Noto Sans Tagalog|s|4;Redaction|r|47;Bruno Ace|d|4;Charmonman|h|47;Ruthie|h|4;New Rocker|d|4;Rosarivo|r|4;Jacquard 12|d|4;Special Gothic Condensed One|s|4;Carrois Gothic SC|s|4;Tienne|r|479;Fresca|s|4;Arima|d|1234567;Noto Sans PhagsPa|s|4;Noto Serif Gurmukhi|r|123456789;Yuyu Short|h|4;Harmattan|s|4567;Wallpoet|d|4;Englebert|s|4;TASA Orbiter|s|45678;Kenia|d|4;Asset|d|4;Alyamama|r|3456789;Supermercado One|d|4;Ysabeau Infant|s|123456789;Winky Sans|s|3456789;Noto Sans Palmyrene|s|4;Reem Kufi Fun|s|4567;Tauri|s|4;Badeen Display|d|4;Padauk|s|47;Imbue|r|123456789;Noto Sans Elbasan|s|4;Noto Sans Lepcha|s|4;Coustard|r|49;Noto Sans Bassa Vah|s|4567;Noto Sans Bhaiksuki|s|4;WindSong|h|45;Chiron Hei HK|s|23456789;Rubik Bubbles|d|4;Happy Monkey|d|4;Glass Antiqua|d|4;Noto Sans Gothic|s|4;Poly|r|4;BBH Bartle|s|4;Betania Patmos In GDL|h|4;Sue Ellen Francisco|h|4;Kablammo|d|4;WDXL Lubrifont JP N|s|4;Asta Sans|s|345678;Fuggles|h|4;Kapakana|h|34;Comforter Brush|h|4;Tiro Devanagari Sanskrit|r|4;Encode Sans SC|s|123456789;Give You Glory|h|4;Nova Slim|d|4;LXGW WenKai Mono TC|m|347;Gideon Roman|d|4;Lily Script One|d|4;Smythe|d|4;Salsa|d|4;Over the Rainbow|h|4;Thasadith|s|47;Fleur De Leah|h|4;Tenali Ramakrishna|s|4;Holtwood One SC|r|4;Moon Dance|h|4;Dynalight|d|4;Island Moments|h|4;Noto Sans Canadian Aboriginal|s|123456789;Offside|d|4;Preahvihear|s|4;Simonetta|d|49;Edu QLD Hand|h|4567;Henny Penny|d|4;Princess Sofia|h|4;Moul|d|4;Reem Kufi Ink|s|4;Redressed|h|4;Ewert|d|4;NTR|s|4;IM Fell Double Pica|r|4;Noto Serif Sinhala|r|123456789;Tilt Prism|d|4;Noto Sans Linear A|s|4;Ranchers|d|4;Arsenal SC|s|47;Felipa|h|4;TASA Explorer|s|45678;Astloch|d|47;Nova Mono|m|4;Ruluko|s|4;Alkalami|r|4;Condiment|h|4;Galdeano|s|4;Modern Antiqua|d|4;Bodoni Moda SC|r|456789;Iansui|h|4;Boldonse|d|4;Inspiration|h|4;Londrina Shadow|d|4;Waiting for the Sunrise|h|4;Babylonica|h|4;Rubik Distressed|d|4;Marhey|d|34567;Tiro Kannada|r|4;Nova Script|d|4;Sarina|d|4;Waterfall|h|4;Diplomata SC|d|4;Orelega One|d|4;Noto Serif Telugu|r|123456789;Bacasime Antique|r|4;Sedan|r|4;Dr Sugiyama|h|4;Gafata|s|4;Tuffy|s|47;Edu SA Beginner|h|4567;Hind Mysuru|s|34567;Noto Sans Tai Viet|s|4;Micro 5|d|4;Puritan|s|47;Valley Sans|s|123456789;Diplomata|d|4;Koh Santepheap|r|13479;Chau Philomene One|s|4;Ribeye Marrow|d|4;Gupter|r|457;Triodion|d|4;Habibi|r|4;Varta|s|34567;Rubik Iso|d|4;Blaka|d|4;Tiro Gurmukhi|r|4;Alike|r|4;Crafty Girls|h|4;Joan|r|4;Noto Sans Anatolian Hieroglyphs|s|4;Alumni Sans Collegiate One|s|4;Stick|s|4;Cause|h|123456789;Jacquarda Bastarda 9|d|4;Rubik Maps|d|4;Jaro|s|4;Revalia|d|4;Noto Sans Cherokee|s|123456789;Hanalei Fill|d|4;Edu VIC WA NT Hand|h|4567;Rubik Scribble|d|4;Kulim Park|s|23467;Noto Sans Phoenician|s|4;Pochaevsk|d|4;Rubik Burned|d|4;Victor Mono|m|1234567;Overlock SC|d|4;Rubik Gemstones|d|4;Datatype|m|123456789;Hubot Sans|s|23456789;Vibes|d|4;Bitcount Single|d|123456789;Margarine|d|4;Honk|d|4;Prociono|r|4;Labrada|r|123456789;Raleway Dots|d|4;Langar|d|4;Rhodium Libre|r|4;Gajraj One|d|4;Bpmf Huninn|s|4;Cherry Cream Soda|d|4;Are You Serious|h|4;Short Stack|h|4;Rubik Beastly|d|4;SUSE|s|123456789;Road Rage|d|4;Dekko|h|4;Rubik 80s Fade|d|4;Almendra SC|r|4;Rubik Glitch Pop|d|4;Gentium Plus|r|47;Rubik Vinyl|d|4;M PLUS Code Latin|s|1234567;Smooch|h|4;Nabla|d|4;Noto Sans NKo|s|4;Libertinus Serif Display|d|4;Noto Sans Nag Mundari|s|4567;Noto Sans Marchen|s|4;Tirra|s|456789;Ysabeau|s|123456789;Montez|h|4;Noto Sans Old Italic|s|4;Ruge Boogie|h|4;Sevillana|d|4;Maiden Orange|r|4;Agu Display|d|4;Girassol|d|4;Noto Serif Oriya|r|4567;Noto Sans Glagolitic|s|4;The Nautigal|h|47;Matemasie|s|4;Noto Serif Malayalam|r|123456789;Delius Unicase|h|47;Narnoor|s|45678;Noto Serif Old Uyghur|r|4;Life Savers|d|478;Scoutie Sans|s|2345678;Cherish|h|4;Bungee Spice|d|4;Exile|d|4;Festive|h|4;Kalnia Glaze|d|1234567;Noto Sans Grantha|s|4;Zilla Slab Highlight|r|47;Kdam Thmor Pro|s|4;Freckle Face|d|4;Noto Sans Ugaritic|s|4;Syne Tactile|d|4;Noto Sans Old Turkic|s|4;Palette Mosaic|d|4;Trispace|s|12345678;Danfo|r|4;Milonga|d|4;Katibeh|d|4;Bitcount|d|123456789;Noto Sans Syriac Eastern|s|123456789;Sono|s|2345678;Tagesschrift|d|4;Bahianita|d|4;Dokdo|d|4;Tapestry|h|4;Bytesized|s|4;Nova Flat|d|4;Isometra|r|4;Sofadi One|d|4;Agrave Pro|h|1234567;Noto Sans Chakma|s|4;Noto Sans Hatran|s|4;Suwannaphum|r|13479;Ponnala|d|4;Montaga|r|4;Edu AU VIC WA NT Dots|h|4567;Gwendolyn|h|47;Rubik Doodle Triangles|d|4;Griffy|d|4;Nosifer|d|4;Clarity City|s|123456789;Kranky|d|4;Alien Block|d|4;Rubik Spray Paint|d|4;Hanalei|d|4;Sura|r|47;Jim Nightshade|h|4;Noto Sans Mahajani|s|4;Noto Sans Khojki|s|4;Wittgenstein|r|456789;Baumans|d|4;Tac One|s|4;Moo Lah Lah|d|4;Paprika|d|4;Redaction 100|d|47;Linden Hill|r|4;Noto Sans Sharada|s|4;Yarndings 20 Charted|d|4;Noto Serif Todhri|r|4;Cascadia Code|s|234567;Noto Serif Grantha|r|4;Texturina|r|123456789;Jacquard 12 Charted|d|4;Kanchenjunga|s|4567;Smokum|d|4;Marko One|r|4;Noto Serif Hentaigana|r|23456789;Warnes|d|4;Nerko One|h|4;Orienta|s|4;Noto Sans NKo Unjoined|s|4567;Libertinus Keyboard|d|4;Cantora One|s|4;Redaction 20|r|47;Kay Pho Du|r|4567;Port Lligat Slab|r|4;Jersey 15 Charted|d|4;Sigmar|d|4;Noto Sans Lydian|s|4;Diphylleia|r|4;Cagliostro|s|4;Noto Sans Javanese|s|4567;Anek Odia|s|12345678;Bitcount Prop Single Ink|d|123456789;Noto Sans SignWriting|s|4;Bitcount Prop Single|d|123456789;Jacquard 24 Charted|d|4;Eagle Lake|h|4;Iosevka Charon|m|3457;Miltonian|d|4;BIZ UDMincho|r|47;Jersey 20 Charted|d|4;Noto Sans Kawi|s|4567;Bilbo|h|4;Noto Sans Hanifi Rohingya|s|4567;Noto Sans Soyombo|s|4;Yaldevi|s|234567;Noto Sans Buhid|s|4;Jacques Francois Shadow|d|4;Ramsina|r|4;Underdog|d|4;Averia Gruesa Libre|d|4;Yarndings 12 Charted|d|4;Jacquarda Bastarda 9 Charted|d|4;Stint Ultra Expanded|r|4;Noto Sans Chorasmian|s|4;Vend Sans|s|34567;Noto Sans Kharoshthi|s|4;Almendra Display|d|4;Noto Sans Kayah Li|s|4567;Noto Sans Saurashtra|s|4;Noto Sans Indic Siyaq Numbers|s|4;Noto Sans Mro|s|4;WDXL Lubrifont TC|s|4;Kite One|s|4;Liu Jian Mao Cao|h|4;Noto Sans Manichaean|s|4;Emblema One|d|4;Neonderthaw|h|4;Anek Gurmukhi|s|12345678;Farsan|d|4;Chathura|s|13478;New Amsterdam|s|4;Shizuru|d|4;Ojuju|s|2345678;Geist Pixel|d|4;Foldit|d|123456789;Sixtyfour|m|4;Bungee Outline|d|4;Grey Qo|h|4;Noto Sans Lao Looped|s|123456789;Meera Inimai|s|4;SUSE Mono|s|12345678;Caramel|h|4;Mystery Quest|d|4;Geomini|s|2345678;Nova Cut|d|4;Big Shoulders Stencil|d|123456789;Lakki Reddy|h|4;Gidole|s|4;Noto Sans Pahawh Hmong|s|4;Wellfleet|r|4;Miss Fajardose|h|4;Vampiro One|d|4;Trykker|r|4;Noto Sans Lisu|s|4567;Voces|s|4;My Soul|h|4;Tulpen One|d|4;Iosevka Charon Mono|m|3457;Purple Purse|d|4;Tsukimi Rounded|s|34567;Kirang Haerang|d|4;Noto Serif Lao|r|123456789;Puppies Play|h|4;Rubik Storm|d|4;Jaini|d|4;Noto Sans Adlam|s|4567;Noto Sans Cypriot|s|4;Akronim|d|4;Junge|r|4;Love Light|h|4;UoqMunThenKhung|r|4;Sixtyfour Convergence|m|4;Cascadia Mono|s|234567;Savate|s|23456789;Benne|r|4;Bitcount Grid Single|d|123456789;Lilex|m|1234567;Noto Serif Dives Akuru|r|4;Miranda Sans|s|4567;Noto Sans Tifinagh|s|4;Sonsie One|d|4;Yarndings 12|d|4;Akt|s|123456789;Butterfly Kids|h|4;Dai Banna SIL|r|34567;Edu VIC WA NT Beginner|h|4567;Trochut|d|47;Noto Sans Batak|s|4;Bungee Tint|d|4;Sassy Frass|h|4;Noto Sans Tirhuta|s|4;Noto Sans Vithkuqi|s|4567;Noto Serif Dogra|r|4;Edu AU VIC WA NT Hand|h|4567;Alumni Sans SC|s|123456789;Taprom|d|4;Petemoss|h|4;Grandiflora One|r|4;Noto Sans Balinese|s|4567;Noto Sans Kaithi|s|4;Noto Serif Balinese|r|4;Splash|h|4;Elsie Swash Caps|d|49;Noto Sans Shavian|s|4;Ingrid Darling|h|4;Combo|d|4;Bitcount Ink|d|123456789;Libertinus Mono|m|4;Namdhinggo|r|45678;Noto Sans Multani|s|4;Suravaram|r|4;Rubik Broken Fax|d|4;Big Shoulders Inline|d|123456789;Noto Serif Toto|r|4567;Hibur Mono|m|4;Coral Pixels|d|4;Bubbler One|s|4;Moirai One|d|4;Rubik Marker Hatch|d|4;Shafarik|d|4;Snippet|s|4;WDXL Lubrifont SC|s|4;Tiny5 Duo|d|123456789;Rubik Lines|d|4;Rubik Maze|d|4;Edu QLD Beginner|h|4567;Noto Traditional Nushu|s|34567;Mingzat|s|4;Xmind|s|123456789;BioRhyme Expanded|r|23478;Asap Sharp|s|123456789;Uchen|r|4;Moulpali|s|4;Noto Sans Nabataean|s|4;Padyakke Expanded One|r|4;Piedra|d|4;Edu NSW ACT Foundation|h|4567;Edu AU VIC WA NT Pre|h|4567;Redaction 70|d|47;Noto Sans Duployan|s|47;Noto Sans Syriac|s|123456789;Noto Sans Wancho|s|4;LXGW Marker Gothic|s|4;Matangi|s|3456789;Caacupe One|d|4;Edu AU VIC WA NT Arrows|h|4567;Flavors|d|4;Noto Sans Egyptian Hieroglyphs|s|4;Chokokutai|d|4;Noto Sans New Tai Lue|s|4567;Noto Sans Tai Tham|s|4567;Noto Serif Khitan Small Script|r|4;Noto Sans Siddham|s|4;Noto Sans Cuneiform|s|4;Noto Sans Mayan Numerals|s|4;Noto Sans Tagbanwa|s|4;Edu NSW ACT Hand Pre|h|4567;Noto Sans Deseret|s|4;Bitcount Prop Double Ink|d|123456789;Annapurna SIL|r|47;Noto Znamenny Musical Notation|s|4;Noto Sans Zanabazar Square|s|4;Noto Sans Old South Arabian|s|4;Noto Sans Inscriptional Parthian|s|4;Jersey 10 Charted|d|4;Noto Sans Limbu|s|4;Playpen Sans Deva|h|12345678;Noto Sans Miao|s|4;Noto Sans Rejang|s|4;Noto Sans Tamil Supplement|s|4;Noto Sans Khudawadi|s|4;Noto Sans Masaram Gondi|s|4;Betania Patmos In|h|4;Noto Sans Modi|s|4;Noto Sans Old Permic|s|4;Zen Loop|d|4;Workbench|m|4;Estonia|h|4;Geostar|d|4;Sirivennela|s|4;Noto Sans Old Persian|s|4;Noto Sans Cypro Minoan|s|4;Edu AU VIC WA NT Guides|h|4567;Strichpunkt Sans|s|456789;Finlandica Headline|s|123456789;Noto Sans Adlam Unjoined|s|4567;Noto Serif NP Hmong|r|4567;Micro 5 Charted|d|4;Betania Patmos|h|4;Noto Sans Gunjala Gondi|s|4567;Yarndings 20|d|4;Noto Sans Elymaic|s|4;Noto Sans Nushu|s|4;Noto Sans Pau Cin Hau|s|4".split(';').map(r => { const [name, c, w] = r.split('|'); return { name, c, w: [...w].map(x => +x * 100) }; });
+  const byName = new Map(FONTS.map(f => [f.name, f]));
+  const CAT = { s: 'Sans serif', r: 'Serif', d: 'Display', h: 'Manuscrita', m: 'Monoespaciada' };
+  const FALLBACK = { s: 'sans-serif', r: 'serif', d: 'sans-serif', h: 'cursive', m: 'monospace' };
+  const WNAME = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
+  const PAIRS = [['Playfair Display', 'Lato'], ['Montserrat', 'Merriweather'], ['Poppins', 'Inter'], ['Oswald', 'Open Sans'], ['DM Serif Display', 'DM Sans'], ['Bebas Neue', 'Montserrat', 'Source Serif 4']]
+    .filter(p => p.every(n => byName.has(n)));
+  const ROLES = { title: 'Título', sub: 'Bajada', body: 'Cuerpo' };
+
+  // min/max: percentage of the title. t/u: starting values for each medium. lo/hi: readable body limits for the medium
+  const M = {
+    gold:   { name: 'Proporción áurea', note: 'Título ÷ 1,618 · método principal', div: 1.618, t: 48, u: 'px' },
+    d15:    { name: 'Regla 1,5', note: 'Título ÷ 1,5', div: 1.5, t: 48, u: 'px' },
+    mod:    { name: 'Escala modular', t: 48, u: 'px' },
+    web:    { name: 'Web / UI', min: 50, max: 65, lo: 16, hi: 20, t: 40, u: 'px' },
+    print:  { name: 'Editorial / Impreso', min: 40, max: 50, lo: 9, hi: 12, t: 36, u: 'pt' },
+    social: { name: 'Redes sociales / Post', min: 45, max: 55, lo: 16, t: 80, u: 'px' }
+  };
+
+  const S = {
+    title: 48, body: 18, bodyAuto: true, x: 12, unit: 'px', method: 'gold', ratio: 1.25, pct: { web: 57.5, print: 45, social: 50 },
+    caps: false, capsCut: '12.5', wcomp: false, optical: true, nf: '1', share: 'body',
+    font: { title: 'Inter', sub: 'Inter', body: 'Inter' }, weight: { title: 700, sub: 400, body: 400 },
+    space: 'line', air: '0.35', gridAir: 'loose', mult: '1.5', multi: false, rule: '', marks: true, theme: 'light', out: 'css'
+  };
+  const touched = { title: false };
+  let R = null;
+
+  const num = (n, d = 2) => (+n.toFixed(d)).toLocaleString('es-CL', { maximumFractionDigits: d });
+  const raw = n => String(+n.toFixed(2));
+  const u = n => num(n) + ' ' + S.unit;
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- fonts ----------
+  const family = role => S.nf === '1' ? S.font.title
+    : role === 'sub' && S.nf === '2' ? S.font[S.share] : S.font[role];
+  const stack = role => { const n = family(role); return `"${n}", ${FALLBACK[byName.get(n).c]}`; };
+  const nearest = (name, w) => byName.get(name).w.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a);
+  const weight = role => nearest(family(role), S.weight[role]);
+  const gfParam = (name, ws) => 'family=' + encodeURIComponent(name).replace(/%20/g, '+') + ':wght@' + [...ws].sort((a, b) => a - b).join(';');
+
+  const loads = new Map(), failed = new Set();
+  function loadFont(name) {
+    if (name === 'Archivo') return Promise.resolve(); // already loaded by this page
+    if (!loads.has(name)) loads.set(name, new Promise((ok, no) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?' + gfParam(name, byName.get(name).w) + '&display=swap';
+      l.onload = ok; l.onerror = () => { l.remove(); loads.delete(name); no(); };
+      document.head.append(l);
+    }));
+    return loads.get(name);
+  }
+  // Letter height as a fraction of the font size, measured on the real glyphs
+  const ctx = document.createElement('canvas').getContext('2d'), metrics = new Map();
+  async function measure(role) {
+    const name = family(role), w = weight(role), key = name + w;
+    if (metrics.has(key)) return;
+    try {
+      await loadFont(name);
+      const faces = await document.fonts.load(`${w} 100px "${name}"`, 'xH');
+      if (!faces.length) throw 0;
+      ctx.font = `${w} 1000px "${name}"`;
+      const h = c => ctx.measureText(c).actualBoundingBoxAscent / 1000;
+      metrics.set(key, { x: h('x'), H: h('H') }); failed.delete(name);
+    } catch { failed.add(name); }
+  }
+  let job = 0;
+  async function refreshFonts() {
+    const id = ++job;
+    render();
+    await Promise.all(Object.keys(ROLES).map(measure));
+    if (id === job) render();
+  }
+
+  // ---------- sizes ----------
+  function modular() {
+    const goal = S.title / 1.618; let n = 1;
+    while (n < 12 && Math.abs(S.title / S.ratio ** (n + 1) - goal) < Math.abs(S.title / S.ratio ** n - goal)) n++;
+    return n;
+  }
+  function opticalFactor(role) {
+    if (!S.optical || family('title') === family(role)) return 1;
+    const a = metrics.get(family('title') + weight('title')), b = metrics.get(family(role) + weight(role));
+    const k = role === 'sub' && S.caps ? 'H' : 'x';
+    if (!a || !b || !(a[k] > 0) || !(b[k] > 0)) return 1;
+    return Math.min(1.1, Math.max(.9, a[k] / b[k]));
+  }
+  const heavyLight = () => weight('title') >= 700 && weight('sub') <= 400;
+
+  const opticalNote = (role, o) => `${family(role)} se ve ${o > 1 ? 'más chica' : 'más grande'} que ${family('title')}: × ${num(o, 3)}`;
+
+  // The body repeats the jump from title to subtitle. Media percentages are only
+  // defined for the subtitle, so there the body uses the standard 1.5 ratio.
+  function bodySize(id) {
+    if (!S.bodyAuto) return { size: S.body, steps: [['Cuerpo de texto', 'Valor manual', S.body]] };
+    const m = M[id], steps = [];
+    const base = m.div ? S.title / m.div : id === 'mod' ? S.title / S.ratio ** modular() : S.title * S.pct[id] / 100;
+    const div = m.div || (id === 'mod' ? S.ratio ** modular() : 1.5);
+    let v = base / div;
+    steps.push(['Cuerpo de texto', `Bajada base ${u(base)} ÷ ${num(div, 3)}`, v]);
+    const o = opticalFactor('body');
+    if (Math.abs(o - 1) > .004) { v *= o; steps.push(['Ajuste óptico del cuerpo', opticalNote('body', o), v]); }
+    // The medium limits are in its own unit; otherwise use the general readable minimum
+    const own = m.min && m.u === S.unit, lo = own ? m.lo : S.unit === 'px' ? 16 : 9, hi = own && m.hi || Infinity;
+    const size = Math.min(hi, Math.max(lo, Math.round(v)));
+    if (size !== Math.round(v)) steps.push([size === lo ? 'Mínimo legible del cuerpo' : 'Máximo recomendado del cuerpo', own ? `Límite para ${m.name}` : 'Límite general de lectura', size]);
+    else if (Math.abs(size - v) > .004) steps.push(['Redondeo del cuerpo', 'Al entero más cercano', size]);
+    return { size, steps };
+  }
+
+  function subSize(id) {
+    const m = M[id], steps = [], body = bodySize(id).size;
+    let v;
+    if (m.div) { v = S.title / m.div; steps.push([m.name, `${u(S.title)} ÷ ${num(m.div, 3)}`, v]); }
+    else if (id === 'mod') { const n = modular(); v = S.title / S.ratio ** n; steps.push([m.name, `${u(S.title)} ÷ ${num(S.ratio, 3)}, ${n} ${n === 1 ? 'paso' : 'pasos'} hacia abajo`, v]); }
+    else { v = S.title * S.pct[id] / 100; steps.push([m.name, `${num(S.pct[id], 1)}% de ${u(S.title)}`, v]); }
+    const o = opticalFactor('sub');
+    if (Math.abs(o - 1) > .004) { v *= o; steps.push(['Ajuste óptico', opticalNote('sub', o), v]); }
+    if (S.wcomp && heavyLight()) { v *= 1.05; steps.push(['Compensación de grosor', 'Título grueso con bajada fina: + 5%', v]); }
+    if (S.caps) { v *= 1 - S.capsCut / 100; steps.push(['Mayúsculas', `Reducción de ${num(+S.capsCut, 1)}%`, v]); }
+    const size = Math.round(v), floor = Math.ceil(body * 1.25 - 1e-9);
+    if (size < floor) { steps.push(['Mínimo sobre el cuerpo', `La bajada debe superar al cuerpo: ${u(body)} × 1,25`, floor]); return { size: floor, steps, floored: true }; }
+    if (Math.abs(size - v) > .004) steps.push(['Redondeo', 'Al entero más cercano', size]);
+    return { size, steps };
+  }
+
+  // ---------- line heights and spacing ----------
+  const grid = () => S.unit === 'px' ? 4 : 1; // px sits on the 4-point grid, pt does not
+  const snap = v => Math.max(grid(), Math.round(v / grid() + 1e-9) * grid());
+  const snapUp = v => Math.ceil(v / grid() - 1e-9) * grid();
+  const lead = (s, f) => { let l = snap(s * f); while (l < s * 1.1) l += grid(); return l; };
+
+  function spacing(lh, body) {
+    const st = []; let tb, bc, p;
+    if (S.space === 'line') {
+      tb = snap(S.title * S.air); bc = lh.body; p = snap(body);
+      st.push(['Título a bajada', `${num(+S.air)} × ${u(S.title)}`, tb], ['Bajada a cuerpo', '1 × interlineado del cuerpo', bc], ['Entre párrafos', '1 × tamaño del cuerpo', p]);
+    } else if (S.space === 'grid') {
+      const [a, b] = S.gridAir === 'tight' ? [1, 2] : [1.5, 3];
+      tb = 8 * a; bc = 8 * b; p = 16;
+      st.push(['Título a bajada', `${num(a)} × 8`, tb], ['Bajada a cuerpo', `${b} × 8`, bc], ['Entre párrafos', '2 × 8', p]);
+    } else {
+      tb = S.x; bc = S.x * S.mult; p = S.x;
+      st.push(['Título a bajada', 'X', tb], ['Bajada a cuerpo', `${num(+S.mult)} × X`, bc], ['Entre párrafos', 'X', p]);
+    }
+    const inner = lh.title - S.title;
+    if (S.multi && tb <= inner) { tb = snapUp(inner * 1.5); st.push(['Título de varias líneas', `Debe superar el aire entre líneas del título (${u(inner)})`, tb]); }
+    if (bc < tb * 1.5 - 1e-9) { bc = S.space === 'x' ? tb * S.mult : snapUp(tb * 1.5); st.push(['Ley de proximidad', 'Bajada a cuerpo sube a 1,5 veces título a bajada, como mínimo', bc]); }
+    if (S.rule) { const v = S.rule === 'tb' ? tb : bc; st.push(['Pleca', `${u(v)} divididos en partes iguales`, `${num(v / 2)} + ${num(v / 2)} ${S.unit}`]); }
+    return { tb, bc, p, steps: st };
+  }
+
+  function compute() {
+    const sub = subSize(S.method), body = bodySize(S.method);
+    const lh = { title: lead(S.title, 1.2), sub: lead(sub.size, 4 / 3), body: lead(body.size, 1.5) };
+    const sp = spacing(lh, body.size);
+    const steps = [...sub.steps, ...body.steps,
+      ['Interlineado del título', 'Aprox. 1,2 × tamaño', lh.title], ['Interlineado de la bajada', 'Aprox. 1,33 × tamaño', lh.sub], ['Interlineado del cuerpo', 'Aprox. 1,5 × tamaño', lh.body],
+      ...sp.steps];
+    return { size: { title: S.title, sub: sub.size, body: body.size }, lh, tb: sp.tb, bc: sp.bc, p: sp.p, steps, floored: sub.floored };
+  }
+
+  // ---------- render ----------
+  function gapEl(el, v, rule) {
+    const g = x => `<div class="gap" style="height:${raw(x)}${S.unit}" data-v="${u(x)}"></div>`;
+    el.innerHTML = rule ? g(v / 2) + '<div class="rule"></div>' + g(v / 2) : g(v);
+  }
+  function render() {
+    R = compute();
+    S.body = R.size.body;
+    if (S.bodyAuto || document.activeElement !== $('#body')) $('#body').value = S.body;
+    $('#bodyAuto').checked = S.bodyAuto;
+    $('#bodyHint').textContent = S.bodyAuto ? 'Sale del título con el método elegido. Si escribes un valor, pasa a manual.' : 'Ahora es manual. Actívalo para volver a calcularlo desde el título.';
+    const m = M[S.method], isPct = !!m.min;
+
+    $('#methods').querySelectorAll('button').forEach(b => {
+      const id = b.dataset.m, d = M[id], [name, note, val] = b.children;
+      b.setAttribute('aria-pressed', id === S.method);
+      name.textContent = d.name;
+      note.textContent = d.min ? `${d.min}% a ${d.max}%: ${Math.round(S.title * d.min / 100)} a ${Math.round(S.title * d.max / 100)} ${S.unit}` : id === 'mod' ? `Razón ${num(S.ratio, 3)}` : d.note;
+      val.innerHTML = `${u(subSize(id).size)} <em>cuerpo ${u(bodySize(id).size)}</em>`;
+    });
+    $$('[data-seg]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[g.dataset.seg])));
+    $('#ratioBox').hidden = S.method !== 'mod';
+    $('#pctBox').hidden = !isPct;
+    if (isPct) {
+      const r = $('#pct'); r.min = m.min; r.max = m.max; r.value = S.pct[S.method];
+      $('#pctOut').textContent = num(S.pct[S.method], 1) + '%';
+      $('#pctHint').textContent = `Rango recomendado para ${m.name}: ${m.min}% a ${m.max}%.`;
+    }
+    $('#capsBox').hidden = !S.caps;
+    const hl = heavyLight();
+    $('#wLbl').classList.toggle('off', !hl); $('#wcomp').disabled = !hl;
+    $('#wHint').textContent = hl ? 'Tu título es grueso y la bajada es fina: puede ir un poco más grande.' : 'Se activa con título Bold o más y bajada Regular o menos.';
+    $('#shareBox').hidden = S.nf !== '2';
+    $('#denLine').hidden = S.space !== 'line'; $('#denGrid').hidden = S.space !== 'grid';
+    $('#denX').hidden = $('#xBox').hidden = S.space !== 'x';
+    $('#spaceHint').textContent = { line: 'Usa el tamaño del título y el interlineado del cuerpo. Es la opción más orgánica.', grid: 'Múltiplos de 8, el estándar en interfaces y apps.', x: 'Proporción directa para editorial, presentaciones y piezas gráficas.' }[S.space];
+
+    $('#res').innerHTML = Object.keys(ROLES).map(r => `<div><span class="k">${ROLES[r]}</span><b>${u(R.size[r])}</b><small>Interlineado ${u(R.lh[r])}</small><small>${esc(family(r))} ${WNAME[weight(r)]}</small></div>`).join('');
+    $('#gaps').innerHTML = [['Título a bajada', R.tb], ['Bajada a cuerpo', R.bc], ['Entre párrafos', R.p]].map(([k, v]) => `<span>${k} <b>${u(v)}</b></span>`).join('');
+
+    const msgs = [];
+    if (R.size.sub >= S.title) msgs.push(`El título es muy chico para este cuerpo. Súbelo al menos a ${u(Math.ceil(R.size.sub * 1.5))} para mantener la jerarquía.`);
+    else if (R.floored) msgs.push(`La bajada quedó en el mínimo de ${u(R.size.sub)} para no perderse frente al cuerpo.`);
+    const bad = [...new Set(Object.keys(ROLES).map(family))].filter(n => failed.has(n));
+    if (bad.length) msgs.push(`No se pudo cargar ${bad.join(', ')}. Revisa tu conexión: la vista previa usa una fuente de reemplazo.`);
+    $('#alert').hidden = !msgs.length; $('#alert').textContent = msgs.join(' ');
+
+    const put = (el, role) => Object.assign(el.style, { fontFamily: stack(role), fontWeight: weight(role), fontSize: raw(R.size[role]) + S.unit, lineHeight: raw(R.lh[role]) + S.unit });
+    put($('#pT'), 'title'); put($('#pB'), 'sub'); put($('#pC1'), 'body'); put($('#pC2'), 'body');
+    $('#pB').style.textTransform = S.caps ? 'uppercase' : 'none';
+    gapEl($('#gTB'), R.tb, S.rule === 'tb'); gapEl($('#gBC'), R.bc, S.rule === 'bc'); gapEl($('#gP'), R.p);
+    $('#stage').className = 'stage' + (S.marks ? ' show' : '') + (S.theme === 'dark' ? ' dark' : '');
+
+    $('#steps').innerHTML = R.steps.map(([a, b, v]) => `<li><span>${a}<small>${esc(b)}</small></span><b>${typeof v === 'string' ? v : u(v)}</b></li>`).join('');
+    $('#code').textContent = S.out === 'css' ? css() : summary();
+    resetCopy();
+  }
+
+  function fontUrl() {
+    const need = new Map();
+    Object.keys(ROLES).forEach(r => { const n = family(r); if (!need.has(n)) need.set(n, new Set()); need.get(n).add(weight(r)); });
+    return 'https://fonts.googleapis.com/css2?' + [...need].map(([n, w]) => gfParam(n, w)).join('&') + '&display=swap';
+  }
+  function css() {
+    const v = n => raw(n) + S.unit;
+    const block = (sel, r, extra) => `${sel} {\n  font-family: ${stack(r)};\n  font-weight: ${weight(r)};\n  font-size: ${v(R.size[r])};\n  line-height: ${+(R.lh[r] / R.size[r]).toFixed(4)};\n${extra}}`;
+    const mb = (n, on) => on ? `  margin: 0 0 ${v(n / 2)};\n  padding-bottom: ${v(n / 2)};\n  border-bottom: 1px solid currentColor;\n` : `  margin: 0 0 ${v(n)};\n`;
+    return `@import url("${fontUrl()}");\n\n` + [
+      block('.titulo', 'title', mb(R.tb, S.rule === 'tb')),
+      block('.bajada', 'sub', (S.caps ? '  text-transform: uppercase;\n' : '') + mb(R.bc, S.rule === 'bc')),
+      block('.cuerpo', 'body', `  margin: 0 0 ${v(R.p)};\n`)
+    ].join('\n\n');
+  }
+  function summary() {
+    return Object.keys(ROLES).map(r => `${ROLES[r]}: ${family(r)} ${WNAME[weight(r)]}, ${u(R.size[r])}, interlineado ${u(R.lh[r])}${r === 'sub' && S.caps ? ', mayúsculas' : ''}`).join('\n') +
+      `\n\nTítulo a bajada: ${u(R.tb)}\nBajada a cuerpo: ${u(R.bc)}\nEntre párrafos: ${u(R.p)}` +
+      (S.rule ? `\nPleca ${S.rule === 'tb' ? 'entre título y bajada' : 'entre bajada y cuerpo'}, con el espacio dividido en partes iguales` : '') +
+      `\n\nMétodo: ${M[S.method].name}`;
+  }
+
+  // ---------- font pickers ----------
+  function buildFonts() {
+    const roles = Object.keys(ROLES), own = S.nf === '1' ? ['title'] : S.nf === '2' ? ['title', 'body'] : roles;
+    $('#fonts').innerHTML = roles.map(r => {
+      const has = own.includes(r), label = S.nf === '1' && has ? 'Fuente para los tres textos' : 'Fuente del ' + ROLES[r].toLowerCase();
+      const l2 = r === 'sub' ? 'Fuente de la bajada' : label;
+      return `<div class="frow"><div class="fcol"><label class="lbl" for="f-${r}">${has ? l2 : ROLES[r]}</label>` +
+        (has ? `<div class="combo"><input id="f-${r}" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="l-${r}" autocomplete="off" spellcheck="false" value="${esc(S.font[r])}"><ul id="l-${r}" role="listbox" hidden></ul></div>`
+             : `<input id="f-${r}" type="text" disabled value="${esc(family(r))}">`) +
+        `</div><div><label class="lbl" for="w-${r}">Grosor</label><select id="w-${r}" data-w="${r}">` +
+        byName.get(family(r)).w.map(w => `<option value="${w}"${w === weight(r) ? ' selected' : ''}>${w} ${WNAME[w]}</option>`).join('') + '</select></div></div>';
+    }).join('');
+    own.forEach(combo);
+  }
+  function combo(role) {
+    const inp = $('#f-' + role), ul = $('#l-' + role); let items = [], act = -1;
+    const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    function open(q) {
+      q = norm(q);
+      const starts = [], has = [];
+      for (const f of FONTS) { const n = norm(f.name); if (!q || n.startsWith(q)) starts.push(f); else if (n.includes(q) || norm(CAT[f.c]) === q) has.push(f); }
+      items = [...starts, ...has].slice(0, 60); act = items.length && q ? 0 : -1;
+      ul.innerHTML = items.length ? items.map((f, i) => `<li role="option" id="o-${role}-${i}" data-i="${i}">${esc(f.name)}<small>${CAT[f.c]}</small></li>`).join('') : '<li class="none">No hay fuentes con ese nombre</li>';
+      ul.hidden = false; ul.scrollTop = 0; inp.setAttribute('aria-expanded', 'true'); mark();
+    }
+    function mark() {
+      ul.querySelectorAll('li[data-i]').forEach((li, i) => { li.classList.toggle('act', i === act); li.setAttribute('aria-selected', i === act); if (i === act) li.scrollIntoView({ block: 'nearest' }); });
+      if (act >= 0) inp.setAttribute('aria-activedescendant', `o-${role}-${act}`); else inp.removeAttribute('aria-activedescendant');
+    }
+    function close() { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); inp.value = S.font[role]; }
+    function choose(i) { S.font[role] = items[i].name; close(); const y = scrollY; buildFonts(); refreshFonts(); $('#f-' + role).focus({ preventScroll: true }); scrollTo(0, y); }
+    inp.addEventListener('click', () => { if (ul.hidden) { inp.select(); open(''); } });
+    inp.addEventListener('input', () => open(inp.value));
+    inp.addEventListener('blur', close);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); if (ul.hidden) return open('');
+        if (items.length) { act = (act + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; mark(); }
+      } else if (e.key === 'Enter' && !ul.hidden && act >= 0) { e.preventDefault(); choose(act); }
+      else if (e.key === 'Escape') close();
+    });
+    ul.addEventListener('mousedown', e => e.preventDefault()); // keep focus while clicking
+    ul.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) choose(+li.dataset.i); });
+  }
+
+  // ---------- events ----------
+  $('#methods').innerHTML = Object.keys(M).map(id => `<button type="button" data-m="${id}"${id === 'gold' ? ' class="main"' : ''}><strong></strong><small></small><span></span></button>`).join('');
+  $('#pairs').innerHTML = PAIRS.map((p, i) => `<button type="button" data-p="${i}">${p.join(' + ')}</button>`).join('');
+
+  $('#methods').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.method = b.dataset.m; const m = M[S.method];
+    // Typical title for the medium, only while the user has not typed their own
+    if (!touched.title) { S.title = m.t; $('#title').value = m.t; }
+    if (m.min || !touched.title) S.unit = m.u;
+    render();
+  });
+  $('#pairs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const p = PAIRS[b.dataset.p]; S.nf = String(p.length); S.share = 'body';
+    S.font = { title: p[0], sub: p[1], body: p[2] || p[1] };
+    buildFonts(); refreshFonts();
+  });
+  $$('[data-seg]').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = g.dataset.seg; S[k] = b.dataset.v;
+    if (k === 'nf' || k === 'share') { buildFonts(); refreshFonts(); } else render();
+  }));
+  $('#fonts').addEventListener('change', e => { const r = e.target.dataset.w; if (r) { S.weight[r] = +e.target.value; refreshFonts(); } });
+  // Any edit to the body field switches it to manual
+  const set = (k, v) => { S[k] = v; touched[k] = true; if (k === 'body') S.bodyAuto = false; };
+  ['title', 'body', 'x'].forEach(k => {
+    const el = $('#' + k), ok = v => Number.isFinite(v) && v >= +el.min && v <= +el.max;
+    el.addEventListener('input', () => { const v = parseFloat(el.value); if (ok(v)) { set(k, v); render(); } });
+    el.addEventListener('change', () => { const v = parseFloat(el.value); if (Number.isFinite(v)) set(k, Math.min(+el.max, Math.max(+el.min, v))); el.value = S[k]; render(); });
+  });
+  $$('[data-step]').forEach(b => b.addEventListener('click', () => {
+    const [k, d] = b.dataset.step.split(','), el = $('#' + k);
+    set(k, Math.min(+el.max, Math.max(+el.min, S[k] + +d))); el.value = S[k]; render();
+  }));
+  ['bodyAuto', 'caps', 'wcomp', 'optical', 'multi', 'marks'].forEach(k => { $('#' + k).checked = S[k]; $('#' + k).addEventListener('change', e => { S[k] = e.target.checked; render(); }); });
+  $('#ratio').addEventListener('change', e => { S.ratio = +e.target.value; render(); });
+  $('#rule').addEventListener('change', e => { S.rule = e.target.value; render(); });
+  $('#pct').addEventListener('input', e => { S.pct[S.method] = +e.target.value; render(); });
+  // Paste as plain text so the preview keeps the calculated styles
+  $('#stage').addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+
+  // ---------- copy ----------
+  let copyTimer;
+  function resetCopy() { clearTimeout(copyTimer); $('#copy').classList.remove('done'); $('#copyTxt').textContent = 'Copiar'; }
+  function fallbackCopy(s) {
+    const ta = document.createElement('textarea');
+    ta.value = s; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    ta.remove(); return ok;
+  }
+  $('#copy').addEventListener('click', async () => {
+    const s = $('#code').textContent; let ok = false;
+    try { await navigator.clipboard.writeText(s); ok = true; } catch { ok = fallbackCopy(s); }
+    $('#copyTxt').textContent = ok ? '¡Copiado!' : 'No se pudo copiar'; $('#copy').classList.toggle('done', ok);
+    $('#status').textContent = ok ? 'Copiado al portapapeles' : 'No se pudo copiar. Selecciona el texto y cópialo a mano.';
+    clearTimeout(copyTimer); copyTimer = setTimeout(resetCopy, 1800);
+  });
+
+  buildFonts(); refreshFonts();
+})();
+</script>
+</body>
+</html>
